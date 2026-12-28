@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동네북 매장 입구 안내 | 43인치 사이니지</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;600;700;800&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #faf5ec;
+      --bg-beige: #f1e6d4;
+      --brown-900: #3d2415;
+      --brown-800: #52321e;
+      --brown-600: #7c5638;
+      --deep-green: #1f4d3a;
+      --accent: #c75b12;
+      --accent-soft: #fae7d2;
+      --border-soft: rgba(124, 86, 56, 0.22);
+      --font-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      --font-serif: 'Noto Serif KR', Georgia, serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--brown-900);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(217, 138, 43, 0.14), transparent 44%),
+        radial-gradient(circle at 86% 84%, rgba(31, 77, 58, 0.1), transparent 46%),
+        linear-gradient(145deg, var(--bg-cream) 0%, var(--bg-beige) 100%);
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      user-select: none;
+    }
+
+    /* 16:9 풀스크린 프레임 */
+    .signage-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(24px, 3.6vh, 48px) clamp(36px, 5vw, 88px);
+    }
+
+    /* 상단 바 */
+    .signage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: clamp(14px, 2vh, 24px);
+      border-bottom: 2px solid var(--border-soft);
+      z-index: 10;
+    }
+
+    .store-corner {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.2vw, 18px);
+    }
+
+    .brand-mark {
+      width: clamp(36px, 3.2vw, 54px);
+      height: clamp(36px, 3.2vw, 54px);
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brown-900), var(--brown-600));
+      color: #fdf6e9;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(1.1rem, 1.7vw, 1.8rem);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(61, 36, 21, 0.16);
+      flex-shrink: 0;
+    }
+
+    .store-address-fixed {
+      font-size: clamp(0.95rem, 1.35vw, 1.55rem);
+      font-weight: 700;
+      color: var(--brown-800);
+      letter-spacing: -0.01em;
+    }
+
+    .store-address-fixed .sep {
+      margin: 0 0.45em;
+      color: rgba(124, 86, 56, 0.45);
+      font-weight: 400;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.2vw, 18px);
+    }
+
+    .header-tel-pill {
+      padding: clamp(6px, 0.9vh, 12px) clamp(14px, 1.6vw, 24px);
+      border-radius: 999px;
+      background-color: rgba(255, 253, 249, 0.85);
+      border: 1.5px solid var(--border-soft);
+      font-size: clamp(0.95rem, 1.35vw, 1.55rem);
+      font-weight: 800;
+      color: var(--deep-green);
+      letter-spacing: 0.01em;
+    }
+
+    /* 마우스 이동 시에만 살짝 보이는 유틸 버튼 (전체화면/일시정지) */
+    .util-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    body.show-controls .util-controls,
+    .util-controls:hover {
+      opacity: 1;
+    }
+
+    .util-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 253, 249, 0.92);
+      color: var(--brown-800);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .util-btn:hover {
+      background: var(--brown-900);
+      color: #fff;
+    }
+
+    /* 메인 슬라이드 무대 */
+    .slides-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 clamp(16px, 3vw, 60px);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(14px) scale(0.99);
+      transition: opacity 0.95s ease, transform 0.95s ease, visibility 0.95s ease;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: clamp(8px, 1.1vh, 14px) clamp(20px, 2.2vw, 34px);
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      border: 1.5px solid rgba(199, 91, 18, 0.28);
+      color: var(--brown-800);
+      font-size: clamp(1rem, 1.55vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: clamp(20px, 3.2vh, 42px);
+    }
+
+    .slide-title {
+      margin: 0 0 clamp(24px, 3.8vh, 48px);
+      font-family: var(--font-serif);
+      font-size: clamp(3.2rem, 7.2vw, 8.2rem);
+      font-weight: 900;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      color: var(--brown-900);
+    }
+
+    .slide-title .accent {
+      color: var(--accent);
+    }
+
+    .slide-desc {
+      margin: 0;
+      max-width: 88vw;
+      font-size: clamp(1.5rem, 2.75vw, 3.2rem);
+      font-weight: 600;
+      line-height: 1.58;
+      letter-spacing: -0.02em;
+      color: var(--brown-800);
+    }
+
+    .slide-desc .line {
+      display: block;
+    }
+
+    .slide-desc .line + .line {
+      margin-top: clamp(6px, 1vh, 14px);
+    }
+
+    .slide-desc .accent {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .slide-desc .highlight-green {
+      color: var(--deep-green);
+      font-weight: 800;
+    }
+
+    /* 5번째 슬라이드: 가로형 문화 프로그램 & 이벤트 배너 */
+    .slide-banner {
+      padding: clamp(8px, 1.4vh, 20px) clamp(12px, 2vw, 32px);
+    }
+
+    .slide-banner-frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: clamp(14px, 1.5vw, 24px);
+      overflow: hidden;
+      border: 2px solid var(--border-soft);
+      box-shadow: 0 18px 44px rgba(61, 36, 21, 0.14);
+      background-color: #fffdf9;
+    }
+
+    .slide-banner-frame img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - 210px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    /* 하단 인디케이터 & 진행 바 */
+    .signage-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(14px, 2vh, 22px);
+      padding-top: clamp(12px, 1.8vh, 20px);
+      z-index: 10;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.1vw, 16px);
+    }
+
+    .dot {
+      width: clamp(10px, 0.9vw, 14px);
+      height: clamp(10px, 0.9vw, 14px);
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background-color: rgba(82, 50, 30, 0.24);
+      cursor: pointer;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    .dot.active {
+      width: clamp(32px, 3vw, 48px);
+      background-color: var(--accent);
+    }
+
+    .progress-track {
+      width: min(520px, 46vw);
+      height: 4px;
+      border-radius: 999px;
+      background-color: rgba(82, 50, 30, 0.14);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="signage-shell">
+    <!-- 상단 고정 매장 정보 -->
+    <header class="signage-header">
+      <div class="store-corner">
+        <span class="brand-mark" aria-hidden="true">冊</span>
+        <div class="store-address-fixed">
+          동네북<span class="sep">|</span>대전 서구 관저로 3-4 다온빌딩 105호
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="util-controls">
+          <button type="button" id="btnPause" class="util-btn">일시정지</button>
+          <button type="button" id="btnFullscreen" class="util-btn">전체화면</button>
+          <a href="index.html" class="util-btn" style="text-decoration:none;">홈페이지</a>
+        </div>
+        <div class="header-tel-pill">문의 042-545-3100</div>
+      </div>
+    </header>
+
+    <!-- 4개 메인 슬라이드 (7초 간격 페이드 무한 반복) -->
+    <main class="slides-stage" aria-live="polite">
+      <!-- 슬라이드 1 -->
+      <section class="slide active" data-slide="0">
+        <div class="slide-kicker">365일 연중무휴 · 관저동 9년 차 동네서점</div>
+        <h1 class="slide-title">매일 <span class="accent">07시~23시</span></h1>
+        <p class="slide-desc">
+          <span class="line">등굣길 참고서부터 퇴근길 단행본까지,</span>
+          <span class="line">동네북은 <span class="highlight-green">365일 연중무휴</span>로 문을 엽니다.</span>
+        </p>
+      </section>
+
+      <!-- 슬라이드 2 -->
+      <section class="slide" data-slide="1">
+        <div class="slide-kicker">교보문고 메인 공급 · 끝까지 찾아드리는 정성</div>
+        <h1 class="slide-title">주문도서 책임공급</h1>
+        <p class="slide-desc">
+          <span class="line">매장에 없는 책도 교보문고 메인 공급으로 빠르게 구해드립니다.</span>
+          <span class="line">카운터 또는 전화(<span class="accent">042-545-3100</span>)로 편하게 문의하세요.</span>
+        </p>
+      </section>
+
+      <!-- 슬라이드 3 -->
+      <section class="slide" data-slide="2">
+        <div class="slide-kicker">대전 서구도서관 연계 서비스</div>
+        <h1 class="slide-title">희망도서 바로대출</h1>
+        <p class="slide-desc">
+          <span class="line">대전 서구도서관 홈페이지에서 신청하고 <span class="highlight-green">동네북에서 바로 빌리세요.</span></span>
+          <span class="line">다 읽은 책도 가까운 우리 동네북에 반납하시면 됩니다.</span>
+        </p>
+      </section>
+
+      <!-- 슬라이드 4 -->
+      <section class="slide" data-slide="3">
+        <div class="slide-kicker">동네북 회원 &amp; 결제 혜택 안내</div>
+        <h1 class="slide-title">회원 <span class="accent">10%</span> 할인</h1>
+        <p class="slide-desc">
+          <span class="line">동네북 회원 가입 시 <span class="accent">10%</span> 자체 할인 혜택을 드립니다.</span>
+          <span class="line"><span class="highlight-green">지역화폐와 문화누리카드</span> 결제도 모두 가능합니다.</span>
+        </p>
+      </section>
+
+      <!-- 슬라이드 5: 문화 프로그램 & 이벤트 배너 -->
+      <section class="slide slide-banner" data-slide="4">
+        <div class="slide-banner-frame">
+          <img
+            src="images/Gemini_Generated_Image_ee0d9a093b1c55f0.png"
+            alt="동네북 문화 프로그램 및 이벤트 안내 배너 - 어린이 도서 내 맘대로 골라담기 3개 1만 원, 동네북 캘리그라피 문화 프로그램"
+          />
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단 점 인디케이터 -->
+    <footer class="signage-footer">
+      <div class="dots" id="dots" role="tablist" aria-label="슬라이드 선택">
+        <button type="button" class="dot active" data-index="0" aria-label="1번 슬라이드"></button>
+        <button type="button" class="dot" data-index="1" aria-label="2번 슬라이드"></button>
+        <button type="button" class="dot" data-index="2" aria-label="3번 슬라이드"></button>
+        <button type="button" class="dot" data-index="3" aria-label="4번 슬라이드"></button>
+        <button type="button" class="dot" data-index="4" aria-label="5번 슬라이드"></button>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/site-config.js"></script>
+  <script>
+    (async function () {
+      'use strict';
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function highlightKeyNumbers(text) {
+        return escapeHtml(text)
+          .replace(/(07시~23시|042-545-3100|10%)/g, '<span class="accent">$1</span>')
+          .replace(/(365일 연중무휴|동네북에서 바로 빌리세요\.|지역화폐와 문화누리카드)/g, '<span class="highlight-green">$1</span>');
+      }
+
+      let intervalMs = 7000;
+      const stageEl = document.querySelector('.slides-stage');
+      const dotsEl = document.getElementById('dots');
+
+      // 관리자(admin.html)에서 수정한 사이니지 설정·배너 이미지 동적 반영
+      if (window.SiteConfig) {
+        const cfg = await window.SiteConfig.load();
+        const sig = cfg.signage;
+        if (sig) {
+          intervalMs = Math.max(3, Number(sig.intervalSec) || 7) * 1000;
+          const slideHtmlList = (sig.slides || []).map(
+            (s, i) => `
+              <section class="slide ${i === 0 ? 'active' : ''}" data-slide="${i}">
+                <div class="slide-kicker">${escapeHtml(s.kicker)}</div>
+                <h1 class="slide-title">${highlightKeyNumbers(s.title)}</h1>
+                <p class="slide-desc">
+                  <span class="line">${highlightKeyNumbers(s.line1)}</span>
+                  <span class="line">${highlightKeyNumbers(s.line2)}</span>
+                </p>
+              </section>
+            `
+          );
+
+          if (sig.showBannerSlide !== false) {
+            const bannerSrc = (cfg.images && cfg.images.cultureBanner) || 'images/Gemini_Generated_Image_ee0d9a093b1c55f0.png';
+            slideHtmlList.push(`
+              <section class="slide slide-banner ${slideHtmlList.length === 0 ? 'active' : ''}" data-slide="${slideHtmlList.length}">
+                <div class="slide-banner-frame">
+                  <img src="${escapeHtml(bannerSrc)}" alt="동네북 문화 프로그램 및 이벤트 안내 배너" />
+                </div>
+              </section>
+            `);
+          }
+
+          if (slideHtmlList.length) {
+            stageEl.innerHTML = slideHtmlList.join('');
+            dotsEl.innerHTML = slideHtmlList
+              .map(
+                (_, i) =>
+                  `<button type="button" class="dot ${i === 0 ? 'active' : ''}" data-index="${i}" aria-label="${i + 1}번 슬라이드"></button>`
+              )
+              .join('');
+          }
+        }
+      }
+
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const dots = Array.from(document.querySelectorAll('.dot'));
+      const progressFill = document.getElementById('progressFill');
+      const btnPause = document.getElementById('btnPause');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+
+      let currentIndex = 0;
+      let paused = false;
+      let slideTimer = null;
+      let cursorHideTimer = null;
+
+      function restartProgress() {
+        clearTimeout(slideTimer);
+        progressFill.style.transition = 'none';
+        progressFill.style.width = '0%';
+
+        if (paused || slides.length <= 1) return;
+
+        void progressFill.offsetWidth;
+        progressFill.style.transition = `width ${intervalMs}ms linear`;
+        progressFill.style.width = '100%';
+
+        slideTimer = setTimeout(() => {
+          goToSlide((currentIndex + 1) % slides.length);
+        }, intervalMs);
+      }
+
+      function goToSlide(index) {
+        slides[currentIndex].classList.remove('active');
+        dots[currentIndex].classList.remove('active');
+
+        currentIndex = index;
+
+        slides[currentIndex].classList.add('active');
+        dots[currentIndex].classList.add('active');
+        restartProgress();
+      }
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const idx = Number(dot.getAttribute('data-index')) || 0;
+          goToSlide(idx);
+        });
+      });
+
+      btnPause.addEventListener('click', () => {
+        paused = !paused;
+        btnPause.textContent = paused ? '재생' : '일시정지';
+        restartProgress();
+      });
+
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        btnFullscreen.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면';
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') goToSlide((currentIndex + 1) % slides.length);
+        else if (e.key === 'ArrowLeft') goToSlide((currentIndex - 1 + slides.length) % slides.length);
+        else if (e.key === ' ') {
+          e.preventDefault();
+          btnPause.click();
+        }
+      });
+
+      // 마우스를 움직일 때만 상단 유틸 버튼 잠시 표시
+      function revealControlsTemporarily() {
+        document.body.classList.add('show-controls');
+        clearTimeout(cursorHideTimer);
+        cursorHideTimer = setTimeout(() => {
+          document.body.classList.remove('show-controls');
+        }, 2500);
+      }
+
+      document.addEventListener('mousemove', revealControlsTemporarily);
+      document.addEventListener('touchstart', revealControlsTemporarily, { passive: true });
+
+      restartProgress();
+    })();
+  </script>
+</body>
+</html>

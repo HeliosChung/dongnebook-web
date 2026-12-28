@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동네북 관리자 모드 | 동네북서점 운영 센터</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-page-body">
+  <!-- 1. 4자리 PIN 로그인 화면 -->
+  <section id="pinGate" class="pin-gate" aria-label="관리자 PIN 로그인">
+    <div class="pin-card">
+      <div class="pin-brand">
+        <span class="brand-mark" aria-hidden="true">冊</span>
+        <div>
+          <strong>동네북 관리자 모드</strong>
+          <small>대전 관저동 동네북서점 · 042-545-3100</small>
+        </div>
+      </div>
+
+      <h1>4자리 PIN 번호를 입력하세요</h1>
+      <p class="pin-desc">매장 도서·표지, 사진·배너, 공지·FAQ, 43인치 모니터 문구를 한곳에서 관리합니다.</p>
+
+      <form id="pinLoginForm" class="pin-form" autocomplete="off">
+        <input
+          type="password"
+          id="pinInput"
+          class="pin-input"
+          inputmode="numeric"
+          pattern="[0-9]{4}"
+          maxlength="4"
+          placeholder="••••"
+          aria-label="4자리 PIN 번호"
+          required
+        />
+        <p id="pinError" class="form-error hidden">PIN 번호가 일치하지 않습니다. 다시 확인해 주세요.</p>
+        <button type="submit" class="btn btn-primary pin-submit">관리자 로그인</button>
+      </form>
+
+      <div class="pin-footer-links">
+        <a href="index.html">← 동네북 홈페이지로 돌아가기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 관리자 대시보드 (로그인 후 노출) -->
+  <div id="adminApp" class="admin-app hidden">
+    <header class="admin-header">
+      <div class="container admin-header-inner">
+        <div class="admin-brand">
+          <span class="brand-mark" aria-hidden="true">冊</span>
+          <div>
+            <strong>동네북 운영 센터</strong>
+            <small>대전 서구 관저로 3-4 다온빌딩 105호 · 042-545-3100</small>
+          </div>
+        </div>
+
+        <div class="admin-header-actions">
+          <a href="./index.html" target="_blank" rel="noopener noreferrer" class="btn-admin-head">홈페이지 보기</a>
+          <a href="./index.html?adminMode=pop" class="btn-admin-head btn-admin-head-pop">A7 POP 인쇄</a>
+          <a href="./signage.html" target="_blank" rel="noopener noreferrer" class="btn-admin-head btn-admin-head-green">43인치 모니터</a>
+          <button type="button" id="btnHeaderLogout" class="btn-admin-head btn-admin-head-danger">로그아웃</button>
+        </div>
+      </div>
+
+      <!-- 5개 필수 운영 탭 -->
+      <nav class="admin-tabs-bar" aria-label="관리자 메뉴">
+        <div class="container admin-tabs" id="adminTabs" role="tablist">
+          <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-tab="books">
+            1. 도서·표지 관리
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="images">
+            2. 매장 사진·배너
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="faq">
+            3. 공지·FAQ 관리
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="signage">
+            4. 43인치 모니터 문구
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="security">
+            5. 보안·백업
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container admin-main">
+      <!-- ==================== 탭 1: 도서·표지 관리 ==================== -->
+      <section class="admin-panel active" data-panel="books">
+        <div class="panel-header">
+          <div>
+            <h2>도서·표지 관리</h2>
+            <p>추천 도서의 ISBN·표지 이미지 URL 입력 및 파일 업로드, 3줄 북코멘트 편집을 지원합니다.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" id="btnAddBook" class="btn btn-primary btn-sm">+ 도서 추가</button>
+            <a href="./index.html?adminMode=pop" class="btn btn-secondary btn-sm">A7 POP 인쇄</a>
+            <button type="button" id="btnExportBooks" class="btn btn-secondary btn-sm">현재 목록 JSON 내보내기</button>
+            <label class="btn btn-ghost btn-sm file-btn">
+              JSON 불러오기
+              <input type="file" id="inputImportBooks" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- 매주 월요일 교보문고 자동 연동 안내 -->
+        <div class="auto-sync-guide">
+          <div class="guide-badge">자동 연동 안내</div>
+          <div class="guide-body">
+            <strong>매주 월요일 오전 7시(KST) 교보문고 추천도서 자동 반영 구조가 포함되어 있습니다.</strong>
+            <p>
+              GitHub 저장소에 배포하면 <code>.github/workflows/weekly-books.yml</code>이
+              <code>scripts/fetch-kyobo.mjs</code>를 자동 실행하여 소설·인문·에세이, 청소년·학습, 어린이·그림책 분야별 3권의
+              도서명·저자·출판사·ISBN·표지 URL을 <code>data/books.json</code>에 반영하며,
+              <strong>책방지기가 작성한 3줄 북코멘트와 책방지기 PICK은 그대로 보존</strong>됩니다.
+              수동으로 편집한 내용을 실제 홈페이지에 영구 반영하려면 위 <strong>[현재 목록 JSON 내보내기]</strong>로 받은 파일을
+              <code>data/books.json</code>에 덮어써 주세요.<br />
+              ※ 숨김 처리된 '골라담기 추천' 3권은 직접 촬영한 사진을 <code>images/bargain-01.jpg</code> ~ <code>images/bargain-03.jpg</code>
+              이름으로 넣어 연결하거나, 각 도서의 <strong>[수정·표지]</strong>에서 직접 업로드한 뒤 <strong>[노출 ON]</strong>으로 전환할 수 있습니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 필터 & 검색 -->
+        <div class="books-filter-bar">
+          <div class="filter-pills" id="bookFilterPills">
+            <button type="button" class="filter-pill active" data-filter="all">전체</button>
+            <button type="button" class="filter-pill" data-filter="pick">책방지기 PICK</button>
+            <button type="button" class="filter-pill" data-filter="소설·인문·에세이">소설·인문·에세이</button>
+            <button type="button" class="filter-pill" data-filter="청소년·학습·참고서">청소년·학습·참고서</button>
+            <button type="button" class="filter-pill" data-filter="어린이·그림책">어린이·그림책</button>
+            <button type="button" class="filter-pill" data-filter="hidden">숨김 도서</button>
+            <button type="button" class="filter-pill" data-filter="archived">아카이브</button>
+          </div>
+          <input type="search" id="adminBookSearch" class="admin-search-input" placeholder="도서명, 저자, 출판사, ISBN 검색..." />
+        </div>
+
+        <div id="adminBookList" class="admin-book-list"></div>
+      </section>
+
+      <!-- ==================== 탭 2: 매장 사진·배너 ==================== -->
+      <section class="admin-panel" data-panel="images">
+        <div class="panel-header">
+          <div>
+            <h2>매장 사진·배너 관리</h2>
+            <p>메인 대표 사진, 매장 외관·서가 사진, 문화 프로그램 &amp; 이벤트 가로형 배너를 즉시 미리보고 교체할 수 있습니다.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" id="btnSaveImages" class="btn btn-primary btn-sm">사진 변경사항 저장</button>
+            <button type="button" id="btnExportSiteConfigFromImg" class="btn btn-secondary btn-sm">설정 JSON 내보내기</button>
+          </div>
+        </div>
+
+        <div class="info-banner-tip">
+          파일을 선택하면 브라우저에 즉시 저장되어 홈페이지에서 바로 확인할 수 있습니다. 실제 배포 폴더에 영구 반영하려면
+          <strong>[설정 JSON 내보내기]</strong>로 받은 파일을 <code>data/site-config.json</code>에 교체하거나, 이미지 파일을
+          <code>images/</code> 폴더에 넣고 경로를 입력해 주세요.
+        </div>
+
+        <div class="admin-card-box" style="margin-bottom: 20px;">
+          <label class="toggle-row">
+            <input type="checkbox" id="showPhotoCreditInput" checked />
+            <span>매장 사진 하단 구석에 <strong>‘사진 제공: 뉴스앤북’</strong> 출처 문구 표시 (직접 촬영본 사용 시 체크 해제)</span>
+          </label>
+        </div>
+
+        <div id="imageManagerGrid" class="image-manager-grid"></div>
+      </section>
+
+      <!-- ==================== 탭 3: 공지·FAQ 관리 ==================== -->
+      <section class="admin-panel" data-panel="faq">
+        <div class="panel-header">
+          <div>
+            <h2>공지·FAQ 관리</h2>
+            <p>홈페이지 상단 한 줄 공지 배너와 자주 묻는 질문(FAQ) 아코디언 항목을 관리합니다.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" id="btnSaveFaqNotice" class="btn btn-primary btn-sm">공지·FAQ 저장</button>
+          </div>
+        </div>
+
+        <!-- 상단 한 줄 공지 -->
+        <div class="admin-card-box">
+          <h3>홈페이지 상단 한 줄 공지 배너</h3>
+          <label class="toggle-row">
+            <input type="checkbox" id="noticeEnabledInput" />
+            <span>홈페이지 최상단에 공지 배너 표시</span>
+          </label>
+          <div class="form-row-2" style="margin-top: 12px;">
+            <label class="form-field">
+              <span>배지 문구</span>
+              <input type="text" id="noticeBadgeInput" placeholder="예: 매장 공지, 연말 안내" />
+            </label>
+            <label class="form-field">
+              <span>공지 내용 (연락처는 유선 042-545-3100만 사용)</span>
+              <input type="text" id="noticeTextInput" placeholder="예: 2026년 문화누리카드 잔액은 12월 31일까지 사용 가능합니다." />
+            </label>
+          </div>
+        </div>
+
+        <!-- FAQ 관리 -->
+        <div class="admin-card-box" style="margin-top: 20px;">
+          <div class="card-box-head">
+            <h3>자주 묻는 질문 (FAQ) 목록</h3>
+            <button type="button" id="btnAddFaq" class="btn btn-secondary btn-sm">+ 질문 추가</button>
+          </div>
+          <div id="adminFaqList" class="admin-faq-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 탭 4: 43인치 모니터(signage.html) 문구 관리 ==================== -->
+      <section class="admin-panel" data-panel="signage">
+        <div class="panel-header">
+          <div>
+            <h2>43인치 모니터(signage.html) 문구 관리</h2>
+            <p>매장 입구 43인치 가로형 사이니지에 7초 간격으로 전환되는 슬라이드 문구와 설정을 관리합니다.</p>
+          </div>
+          <div class="panel-actions">
+            <a href="signage.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">43인치 모니터 미리보기</a>
+            <button type="button" id="btnSaveSignage" class="btn btn-primary btn-sm">모니터 문구 저장</button>
+          </div>
+        </div>
+
+        <div class="admin-card-box">
+          <div class="form-row-2">
+            <label class="form-field">
+              <span>슬라이드 전환 간격 (초)</span>
+              <input type="number" id="signageIntervalInput" min="3" max="30" value="7" />
+            </label>
+            <label class="toggle-row" style="padding-top: 26px;">
+              <input type="checkbox" id="signageShowBannerInput" checked />
+              <span>5번째 슬라이드로 '문화 프로그램 &amp; 이벤트' 가로형 배너 함께 표시</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="signageSlidesEditor" class="signage-editor-grid"></div>
+      </section>
+
+      <!-- ==================== 탭 5: 보안·백업 ==================== -->
+      <section class="admin-panel" data-panel="security">
+        <div class="panel-header">
+          <div>
+            <h2>보안·백업 관리</h2>
+            <p>4자리 관리자 PIN 번호 변경, 전체 설정 JSON 백업/복원 및 로그아웃을 수행합니다.</p>
+          </div>
+        </div>
+
+        <div class="security-grid">
+          <!-- PIN 변경 -->
+          <div class="admin-card-box">
+            <h3>4자리 관리자 PIN 변경</h3>
+            <p class="box-desc">초기 PIN 번호는 <strong>3100</strong>입니다. 숫자 4자리로 안전하게 변경해 사용하세요.</p>
+            <form id="pinChangeForm" class="stack-form">
+              <label class="form-field">
+                <span>현재 PIN (4자리)</span>
+                <input type="password" id="currentPinInput" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required />
+              </label>
+              <label class="form-field">
+                <span>새 PIN (4자리 숫자)</span>
+                <input type="password" id="newPinInput" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required />
+              </label>
+              <label class="form-field">
+                <span>새 PIN 확인</span>
+                <input type="password" id="confirmPinInput" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required />
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">PIN 번호 변경하기</button>
+            </form>
+          </div>
+
+          <!-- JSON 백업 / 복원 -->
+          <div class="admin-card-box">
+            <h3>설정 JSON 백업 · 복원</h3>
+            <p class="box-desc">
+              매장 사진, 공지·FAQ, 43인치 모니터 문구, PIN 설정을 <code>site-config.json</code>으로 백업하거나 복원합니다.
+            </p>
+            <div class="backup-btn-stack">
+              <button type="button" id="btnExportSiteConfig" class="btn btn-secondary btn-sm">설정 JSON 내보내기 (site-config.json)</button>
+              <label class="btn btn-ghost btn-sm file-btn">
+                설정 JSON 불러오기
+                <input type="file" id="inputImportSiteConfig" accept=".json,application/json" hidden />
+              </label>
+              <button type="button" id="btnExportFullBackup" class="btn btn-primary btn-sm">전체 통합 백업 (도서 + 설정 JSON)</button>
+              <hr class="divider" />
+              <button type="button" id="btnResetAllConfig" class="btn btn-ghost btn-sm btn-danger-outline">설정 초기값으로 복원</button>
+              <button type="button" id="btnSecurityLogout" class="btn btn-ghost btn-sm">관리자 로그아웃</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 도서 추가/수정 모달 -->
+  <div id="adminBookModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminBookModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="adminBookModalTitle">추천 도서 추가</h3>
+        <button type="button" class="modal-close" id="btnCloseBookModal" aria-label="닫기">×</button>
+      </div>
+      <form id="adminBookForm" class="modal-body">
+        <input type="hidden" id="fBookId" />
+        <div class="book-modal-layout">
+          <!-- 좌측 2:3 표지 실시간 미리보기 -->
+          <div class="book-modal-preview">
+            <span class="preview-label">표지 미리보기 (2:3)</span>
+            <div id="fCoverPreview" class="book-cover-wrap preview-cover-box"></div>
+            <label class="btn btn-secondary btn-sm file-btn" style="width:100%; margin-top:10px;">
+              표지 파일 업로드
+              <input type="file" id="fCoverFile" accept="image/*" hidden />
+            </label>
+            <button type="button" id="fClearCover" class="btn btn-ghost btn-sm" style="width:100%; margin-top:6px;">
+              기본 타이포 표지 사용
+            </button>
+          </div>
+
+          <!-- 우측 도서 메타 폼 -->
+          <div class="book-modal-fields">
+            <div class="form-row-2">
+              <label class="form-field">
+                <span>노출 위치</span>
+                <select id="fSection">
+                  <option value="pick">동네북 책방지기 PICK (상단)</option>
+                  <option value="kyobo">교보문고 신간·베스트 (하단 탭)</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>분야 탭</span>
+                <select id="fCategory">
+                  <option value="소설·인문·에세이">소설·인문·에세이</option>
+                  <option value="청소년·학습·참고서">청소년·학습·참고서</option>
+                  <option value="어린이·그림책">어린이·그림책</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="form-field">
+              <span>도서명 *</span>
+              <input type="text" id="fTitle" required placeholder="예: 프로젝트 헤일메리" />
+            </label>
+
+            <div class="form-row-2">
+              <label class="form-field">
+                <span>저자</span>
+                <input type="text" id="fAuthor" placeholder="예: 앤디 위어" />
+              </label>
+              <label class="form-field">
+                <span>출판사</span>
+                <input type="text" id="fPublisher" placeholder="예: 알에이치코리아" />
+              </label>
+            </div>
+
+            <div class="form-row-2">
+              <label class="form-field">
+                <span>ISBN (13자리)</span>
+                <input type="text" id="fIsbn" placeholder="예: 9788925588735" />
+              </label>
+              <label class="form-field">
+                <span>배지 문구</span>
+                <input type="text" id="fBadge" placeholder="예: 책방지기 PICK, 교보 베스트" />
+              </label>
+            </div>
+
+            <label class="form-field">
+              <span>표지 이미지 URL (ISBN 13자리 입력 시 자동 완성 · 직접 촬영본은 images/bargain-01.jpg 형식 권장)</span>
+              <input type="text" id="fCoverUrl" placeholder="https://... 또는 images/bargain-01.jpg" />
+            </label>
+
+            <div class="form-field">
+              <span>동네북 3줄 북코멘트</span>
+              <input type="text" id="fComment1" placeholder="첫 번째 줄 추천 문구 *" required />
+              <input type="text" id="fComment2" placeholder="두 번째 줄 추천 문구" />
+              <input type="text" id="fComment3" placeholder="세 번째 줄 추천 문구" />
+            </div>
+
+            <div class="form-row-2">
+              <label class="form-field">
+                <span>큐레이션 월</span>
+                <input type="month" id="fMonth" />
+              </label>
+              <div style="display:flex; flex-direction:column; gap:8px; padding-top:16px;">
+                <label class="toggle-row">
+                  <input type="checkbox" id="fVisible" checked />
+                  <span>손님 화면에 노출 (ON/OFF)</span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="fArchived" />
+                  <span>지난달 아카이브로 보관</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnCancelBookModal">취소</button>
+          <button type="submit" class="btn btn-primary btn-sm">도서 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="adminToast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/site-config.js"></script>
+  <script src="js/book-provider.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동네북 (동네북서점) | 대전 관저동 9년 차 문화 사랑방</title>
+  <meta name="description" content="대전 서구 관저동에서 9년째 함께하는 동네서점 동네북. AI 테마 큐레이션과 함께 자라는 청소년·학부모 문화 사랑방. 매일 07:00~23:00 연중무휴 · 042-545-3100" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- QR코드 생성 라이브러리 (POP 인쇄용, URL 입력 시 즉시 SVG QR 렌더링) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+</head>
+<body>
+  <!-- 관리자 전용 상단 컨트롤 바 (로그인 시에만 표시) -->
+  <div id="adminBar" class="admin-bar hidden no-print" role="region" aria-label="관리자 도구">
+    <div class="container admin-bar-inner">
+      <div class="admin-bar-left">
+        <span class="admin-badge">관리자 모드</span>
+        <button type="button" class="btn-admin btn-admin-primary" id="btnAddBook">+ 추천 도서 추가</button>
+        <button type="button" class="btn-admin btn-admin-display" id="btnOpenDisplay">도서 슬라이드 (43인치)</button>
+        <a href="signage.html" target="_blank" rel="noopener noreferrer" class="btn-admin btn-admin-display">매장 모니터 모드</a>
+        <button type="button" class="btn-admin btn-admin-pop" id="btnOpenPopPrint">
+          선택 도서 POP 인쇄 (<span id="selectedPopCount">0</span>)
+        </button>
+        <button type="button" class="btn-admin btn-admin-ghost" id="btnToggleSelectAll">전체 선택</button>
+      </div>
+      <div class="admin-bar-right">
+        <label class="admin-qr-field" title="배포 후 홈페이지 주소를 입력하면 A7 POP 하단에 QR코드가 자동 생성됩니다.">
+          <span>POP QR URL</span>
+          <input type="url" id="adminPopQrUrl" placeholder="예: https://dongnebook.kr (비워두면 전화번호 표기)" />
+        </label>
+        <button type="button" class="btn-admin btn-admin-ghost" id="btnExportJson">JSON 내보내기</button>
+        <label class="btn-admin btn-admin-ghost file-upload-label">
+          JSON 불러오기
+          <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" class="btn-admin btn-admin-ghost" id="btnResetData" title="초기 기본 도서 데이터로 되돌립니다.">초기화</button>
+        <button type="button" class="btn-admin btn-admin-exit" id="btnAdminLogout">종료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 홈페이지 상단 한 줄 공지 배너 (관리자에서 활성화 시 표시) -->
+  <div id="siteNoticeBar" class="site-notice-bar hidden no-print" role="region" aria-label="매장 공지">
+    <div class="container site-notice-inner">
+      <span id="siteNoticeBadge" class="site-notice-badge">매장 공지</span>
+      <p id="siteNoticeText"></p>
+    </div>
+  </div>
+
+  <!-- 헤더 / 내비게이션 -->
+  <header class="site-header no-print">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="동네북 홈으로 이동">
+        <span class="brand-mark" aria-hidden="true">冊</span>
+        <span class="brand-text">
+          <strong>동네북</strong>
+          <small>관저동 동네서점 · 9년 차</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="주요 메뉴">
+        <a href="#about">동네북 소개</a>
+        <a href="#benefits">이용 혜택·이벤트</a>
+        <a href="#curation">추천 도서</a>
+        <a href="#culture">문화 프로그램</a>
+        <a href="#faq">자주 묻는 질문</a>
+        <a href="#location">오시는 길</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="tel:042-545-3100" class="header-tel" aria-label="동네북 대표전화 042-545-3100 연결">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span>042-545-3100</span>
+        </a>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="메뉴 열기" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="no-print">
+    <!-- 1. 히어로 섹션 -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-eyebrow">대전 관저동 9년 차 · 연중무휴 동네서점</div>
+          <h1 class="hero-title">
+            AI 테마 큐레이션과 함께 자라는<br />
+            <span class="highlight">청소년·학부모 문화 사랑방</span>
+          </h1>
+          <p class="hero-subtitle">
+            아침 7시부터 밤 11시까지, 관저동 골목의 불을 밝히는 믿음의 책방 <strong>동네북</strong>입니다.
+            학습 참고서부터 책방지기와 AI가 함께 고른 인문·문학, 어린이 그림책까지—찾으시는 책은 끝까지 책임지고 구해드립니다.
+          </p>
+
+          <div class="hero-info-strip" aria-label="매장 요약 정보">
+            <div class="info-pill">
+              <span class="pill-label">영업시간</span>
+              <strong>07:00 ~ 23:00 (연중무휴)</strong>
+            </div>
+            <div class="info-pill">
+              <span class="pill-label">대표전화</span>
+              <a href="tel:042-545-3100"><strong>042-545-3100</strong></a>
+            </div>
+          </div>
+
+          <div class="hero-cta">
+            <a href="#curation" class="btn btn-primary">이달의 추천 도서 보기</a>
+            <a href="tel:042-545-3100" class="btn btn-secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+              도서 주문·예약 문의(전화)
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <figure class="photo-frame hero-photo">
+            <img
+              src="images/store-exterior.jpg"
+              alt="대전 관저동 동네북서점 정면 외관과 노란 간판"
+              loading="eager"
+              class="img-exterior-top"
+              data-site-image="heroMain"
+              data-fallback-label="동네북 매장 대표 외관 (images/store-exterior.jpg)"
+            />
+            <span class="photo-credit photo-credit-hero" data-photo-credit>사진 제공: 뉴스앤북</span>
+            <figcaption class="photo-caption-badge">
+              <span>36평 · 약 15,000권 보유</span>
+              <strong>가족이 함께 지키는 관저동의 쉼표</strong>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 동네북 소개 (대표자 인사말) -->
+    <section id="about" class="section section-about">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">ABOUT DONGNEBOOK</span>
+          <h2>동네북 소개</h2>
+        </div>
+
+        <div class="about-layout">
+          <article class="greeting-card">
+            <p class="greeting-lead">
+              “아침 7시부터 밤 11시까지, 관저동 골목의 불을 밝히는 믿음의 책방 동네북입니다.”
+            </p>
+            <div class="greeting-body">
+              <p>안녕하세요, 대전 관저동에서 9년째 동네 주민들과 함께하고 있는 동네북입니다.</p>
+              <p>
+                저희는 가족이 함께 교대로 서점을 지키며, 오전 7시부터 밤 11시까지 연중무휴로 문을 여는 약속을 무엇보다 소중히 여겨왔습니다.
+                바쁜 출근길에 들르셔도, 늦은 퇴근길에 오셔도 언제든 반갑게 맞이할 수 있는 동네의 쉼표가 되고 싶기 때문입니다.
+              </p>
+              <p>
+                동네북은 손님이 찾으시는 책이라면 끝까지 책임지고 구해드리는 정성으로 운영합니다.
+                아이의 학년과 진도에 맞춘 학습 참고서부터, 책방지기와 AI가 함께 고른 인문·문학 큐레이션 도서,
+                그리고 캘리그라피 같은 따뜻한 문화 프로그램까지—책 한 권을 매개로 이웃과 이야기가 모이는 관저동의 문화 사랑방이 되겠습니다.
+              </p>
+              <p class="greeting-closing">언제든 편하게 들러 책 한 권의 여유를 만나보세요.</p>
+            </div>
+            <div class="greeting-sign">— 대전 관저동 동네북서점 가족 일동</div>
+          </article>
+
+          <aside class="about-highlights">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <span class="stat-num">9년 차</span>
+                <span class="stat-desc">가족이 함께 교대로 지키는 관저동 토박이 서점</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-num">36평 · 15,000권</span>
+                <span class="stat-desc">참고서·문학·인문·어린이 도서 알차게 보유</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-num">07:00 ~ 23:00</span>
+                <span class="stat-desc">출근길·등굣길·늦은 퇴근길에도 연중무휴</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-num">끝까지 책임 공급</span>
+                <span class="stat-desc">매장에 없는 책도 주문 시 끝까지 구해드리는 정성</span>
+              </div>
+            </div>
+
+            <div class="call-tip-box">
+              <div class="call-tip-title">
+                <span class="tip-icon" aria-hidden="true">TIP</span>
+                <strong>빠른 전화 문의 안내</strong>
+              </div>
+              <p>
+                “찾으시는 <strong>도서명·저자</strong>(또는 <strong>학생 학년·과목</strong>)를 확인 후 전화 주시면 빠르게 입고 및 재고를 안내해 드립니다.”
+              </p>
+              <a href="tel:042-545-3100" class="call-tip-link">042-545-3100 바로 전화하기 →</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2-2. 이용 혜택, 학습 코너 & 진행 이벤트 -->
+    <section id="benefits" class="section section-tinted">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">BENEFITS &amp; CORNERS</span>
+          <h2>동네북 이용 혜택 및 매장 코너</h2>
+          <p class="section-desc">동네 주민과 학생·학부모님을 위한 실속 있는 할인 혜택과 서점 내 인기 코너를 소개합니다.</p>
+        </div>
+
+        <!-- 3대 핵심 이용 혜택 -->
+        <div class="benefit-grid">
+          <div class="benefit-card">
+            <div class="benefit-icon" aria-hidden="true">10%</div>
+            <h3>회원 가입 시 10% 자체 할인</h3>
+            <p>동네북 매장에서 간편하게 회원 등록을 하시면 도서 구매 시 <strong>10% 자체 할인</strong> 혜택을 누리실 수 있습니다.</p>
+          </div>
+          <div class="benefit-card">
+            <div class="benefit-icon" aria-hidden="true">가맹</div>
+            <h3>지역화폐 · 문화누리카드 가맹점</h3>
+            <p>대전 지역화폐 및 문화누리카드 결제가 가능한 공식 가맹점으로, 가족 모두가 부담 없이 책을 만나실 수 있습니다.</p>
+          </div>
+          <div class="benefit-card benefit-card-accent">
+            <div class="benefit-icon" aria-hidden="true">대출</div>
+            <h3>대전 서구 ‘희망도서 동네서점 바로대출’</h3>
+            <p>대전 공공도서관 홈페이지에서 희망도서 신청 시 <strong>‘동네북’을 선택해 바로 대출·반납</strong>하실 수 있습니다.</p>
+          </div>
+        </div>
+
+        <!-- 매장 특화 코너 & 진행 이벤트 (사진 2장 포함) -->
+        <div class="corner-grid">
+          <article class="corner-card">
+            <div class="corner-media">
+              <img
+                src="images/store-interior.jpg"
+                alt="동네북 매장 내부 전경과 원목 서가·학습 참고서 진열대"
+                loading="lazy"
+                data-site-image="cornerStudy"
+                data-fallback-label="매장 내부 전경 (images/store-interior.jpg)"
+              />
+              <span class="corner-tag">매장 내부 · 참고서 서가</span>
+              <span class="photo-credit" data-photo-credit>사진 제공: 뉴스앤북</span>
+            </div>
+            <div class="corner-body">
+              <h3>학년·진도별 맞춤 학습·참고서 전문 서가</h3>
+              <p>
+                따뜻한 원목 서가에 초·중·고 과목별 문제집과 참고서, 교과 연계 필독서를 체계적으로 비치했습니다.
+                관저동 학원가 학생과 학부모님이 직접 내용을 비교해 고르실 수 있으며, 찾는 교재가 없으면 즉시 주문 공급해 드립니다.
+              </p>
+            </div>
+          </article>
+
+          <article class="corner-card">
+            <div class="corner-media corner-media-window">
+              <img
+                src="images/store-window.jpg"
+                alt="동네북 창가 잡지·어린이 도서 코너"
+                loading="lazy"
+                data-site-image="cornerKids"
+                data-fallback-label="창가 잡지·어린이 코너 (images/store-window.jpg)"
+              />
+              <span class="corner-tag corner-tag-warm">창가 잡지 · 어린이 코너</span>
+              <span class="photo-credit" data-photo-credit>사진 제공: 뉴스앤북</span>
+            </div>
+            <div class="corner-body">
+              <h3>창가 잡지·어린이 도서 코너 &amp; ‘내 맘대로 골라담기’</h3>
+              <ul class="event-list">
+                <li>
+                  <strong>내 맘대로 골라담기 (3개 구매 시 1만 원)</strong>
+                  <span>아이 눈높이에 꼭 맞는 그림책과 교양서를 부담 없이 골라 담는 매장 입구 인기 코너입니다.</span>
+                </li>
+                <li>
+                  <strong>동네북 착한 나눔 바자회</strong>
+                  <span>이웃과 함께 책의 가치를 나누고 따뜻한 지역 공동체를 만들어가는 나눔 행사도 함께 진행하고 있습니다.</span>
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 추천 도서 섹션 (하이브리드 구조: 책방지기 PICK + 교보문고 신간·베스트 + 검색 + 아카이브) -->
+    <section id="curation" class="section section-curation">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">AI &amp; BOOKSELLER CURATION</span>
+          <h2>이달의 추천 도서</h2>
+          <p class="section-desc">책방지기의 정성과 AI 테마 큐레이션으로 고른 추천작, 그리고 교보문고 공급 신간·베스트셀러를 한눈에 살펴보세요.</p>
+        </div>
+
+        <!-- 상단 스포트라이트: 동네북 책방지기 PICK -->
+        <div class="curation-block">
+          <div class="block-heading">
+            <div>
+              <span class="spotlight-pill">SPOTLIGHT</span>
+              <h3>동네북 책방지기 PICK</h3>
+            </div>
+            <p class="block-note">책방지기가 이웃과 함께 읽고 싶어 최우선으로 추천하는 도서입니다.</p>
+          </div>
+          <div id="pickBookGrid" class="pick-grid" aria-live="polite"></div>
+        </div>
+
+        <!-- 하단 탭 카드형: 교보문고 신간·베스트 + 검색 + 지난달 아카이브 -->
+        <div class="curation-block kyobo-block">
+          <div class="kyobo-toolbar">
+            <div>
+              <h3>교보문고 신간·베스트 &amp; 테마 추천</h3>
+              <p class="block-note">교보문고 공급 도서 기준 추천 리스트입니다. 원하는 도서명·저자로 바로 찾아보세요.</p>
+            </div>
+            <div class="search-and-archive">
+              <div class="search-box">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="bookSearchInput" placeholder="도서명, 저자, 출판사 검색..." aria-label="추천 도서 검색" />
+              </div>
+              <button type="button" id="btnToggleArchive" class="btn-archive" aria-pressed="false">
+                지난달 추천 도서 모아보기
+              </button>
+            </div>
+          </div>
+
+          <!-- 3개 분야 탭 -->
+          <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="추천 도서 분야">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-category="소설·인문·에세이">
+              소설·인문·에세이
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="청소년·학습·참고서">
+              청소년·학습·참고서
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="어린이·그림책">
+              어린이·그림책
+            </button>
+          </div>
+
+          <!-- 아카이브 안내 배너 (아카이브 모드일 때만 표시) -->
+          <div id="archiveBanner" class="archive-banner hidden">
+            <div>
+              <strong>지난달 추천 도서 아카이브</strong>
+              <span>동네북이 그동안 이웃과 함께 나눈 월별 큐레이션 기록입니다.</span>
+            </div>
+            <button type="button" id="btnCloseArchive" class="btn-archive-back">이달의 추천으로 돌아가기</button>
+          </div>
+
+          <div id="kyoboBookGrid" class="book-grid" aria-live="polite"></div>
+          <div id="emptyBookState" class="empty-state hidden">
+            <p>검색 조건에 맞는 도서가 없습니다.</p>
+            <p class="empty-sub">찾으시는 책이 목록에 없어도 걱정하지 마세요! <strong>042-545-3100</strong>으로 전화 주시면 끝까지 구해드립니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 문화 프로그램 & 이벤트 -->
+    <section id="culture" class="section section-tinted">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">CULTURE &amp; EVENT</span>
+          <h2>문화 프로그램 &amp; 이벤트</h2>
+          <p class="section-desc">책을 사는 공간을 넘어, 이웃과 머무르고 배우는 관저동의 문화 사랑방입니다.</p>
+        </div>
+
+        <!-- 가로형 문화 프로그램 & 이벤트 배너 -->
+        <div class="culture-banner-wrap">
+          <figure class="culture-banner-frame">
+            <img
+              src="images/Gemini_Generated_Image_ee0d9a093b1c55f0.png"
+              alt="동네북 문화 프로그램 및 이벤트 안내 배너 - 어린이 도서 내 맘대로 골라담기 3개 1만 원, 동네북 캘리그라피 문화 프로그램"
+              loading="lazy"
+              data-site-image="cultureBanner"
+            />
+          </figure>
+          <div class="culture-banner-cta">
+            <a href="tel:042-545-3100" class="btn-culture-tel" aria-label="동네북 문의 및 참여 안내 042-545-3100 전화 연결">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+              <span>문의·참여 안내: 042-545-3100</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 언론·지역 소식 -->
+        <div class="news-links news-links-horizontal">
+          <h3 class="news-links-title">언론·지역 소식 속 동네북</h3>
+          <div class="news-cards-grid">
+            <a href="https://www.newsnbook.com/news/articleView.html?idxno=4461" target="_blank" rel="noopener noreferrer" class="news-card">
+              <span class="news-source">뉴스앤북 인터뷰</span>
+              <h4>관저동 골목을 지키는 동네북서점 이야기</h4>
+              <p>가족이 함께 연중무휴로 서점을 지키며 이웃과 쌓아온 9년의 기록을 만나보세요.</p>
+              <span class="news-more">기사 원문 보기 →</span>
+            </a>
+
+            <a href="https://www.welfarehello.com/community/hometownNews/%EB%8C%80%EC%A0%84-%EC%84%9C%EA%B5%AC-%ED%9D%AC%EB%A7%9D%EB%8F%84%EC%84%9C-%EB%B0%94%EB%A1%9C%EB%8C%80%EC%B6%9C-%EC%84%9C%EB%B9%84%EC%8A%A4--5ac33254-2853-44cd-9ff9-46646d814846" target="_blank" rel="noopener noreferrer" class="news-card">
+              <span class="news-source">대전 서구 생활 소식</span>
+              <h4>대전 서구 ‘희망도서 동네서점 바로대출’ 서비스 안내</h4>
+              <p>도서관에 없는 새 책을 동네북에서 기다림 없이 바로 빌리고 반납하는 방법을 확인하세요.</p>
+              <span class="news-more">자세히 보기 →</span>
+            </a>
+
+            <a href="https://www.welfarehello.com/community/hometownNews/%EC%A7%80%EC%97%AD-%EC%84%9C%EC%A0%90%ED%99%9C%EC%84%B1%ED%99%94-%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8--d19d0318-5a1b-42c4-890f-b56615129fe0" target="_blank" rel="noopener noreferrer" class="news-card">
+              <span class="news-source">대전 서구 문화 소식</span>
+              <h4>대전 서구 지역서점 활성화 프로그램 안내</h4>
+              <p>지역 서점을 중심으로 펼쳐지는 주민 문화 강좌와 독서 활성화 프로그램을 살펴보세요.</p>
+              <span class="news-more">자세히 보기 →</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 자주 묻는 질문 (FAQ) -->
+    <section id="faq" class="section section-faq">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">FAQ</span>
+          <h2>자주 묻는 질문</h2>
+          <p class="section-desc">동네북 이용, 희망도서 바로대출, 도서 주문과 할인 혜택에 대해 궁금한 점을 모아두었습니다.</p>
+        </div>
+
+        <div class="faq-list" id="faqList">
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-1" id="faq-q-1">
+              <span class="faq-q-badge" aria-hidden="true">Q</span>
+              <span class="faq-q-text">대전 서구 '희망도서 바로대출'은 어떻게 이용하나요?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="faq-answer" id="faq-ans-1" role="region" aria-labelledby="faq-q-1">
+              <div class="faq-answer-inner">
+                <span class="faq-a-badge" aria-hidden="true">A</span>
+                <p>대전 서구도서관 홈페이지에서 원하시는 책을 신청하신 뒤 수령 서점으로 동네북을 선택하시면 됩니다. 도서가 준비되었다는 안내를 받으신 후 매장에 방문해 대출하시고, 다 읽으신 책은 다시 동네북으로 반납해 주시면 됩니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-2" id="faq-q-2">
+              <span class="faq-q-badge" aria-hidden="true">Q</span>
+              <span class="faq-q-text">회원 10% 할인과 지역화폐·문화누리카드 사용이 가능한가요?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="faq-answer" id="faq-ans-2" role="region" aria-labelledby="faq-q-2">
+              <div class="faq-answer-inner">
+                <span class="faq-a-badge" aria-hidden="true">A</span>
+                <p>네, 동네북 회원으로 가입하시면 10% 자체 할인 혜택을 받으실 수 있으며, 지역화폐와 문화누리카드 결제도 모두 가능합니다. 특히 2026년 문화누리카드 잔액은 12월 31일(목)까지 사용하지 않으면 자동 소멸되므로 기한 내에 알차게 이용해 보시기 바랍니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-3" id="faq-q-3">
+              <span class="faq-q-badge" aria-hidden="true">Q</span>
+              <span class="faq-q-text">매장에 없는 참고서나 단행본도 주문할 수 있나요?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="faq-answer" id="faq-ans-3" role="region" aria-labelledby="faq-q-3">
+              <div class="faq-answer-inner">
+                <span class="faq-a-badge" aria-hidden="true">A</span>
+                <p>네, 교보문고 메인 공급 시스템을 통해 원하시는 도서를 빠르게 주문해 드립니다. 유선 전화(<a href="tel:042-545-3100" class="faq-tel-link">042-545-3100</a>)로 도서명·저자·출판사(참고서는 과목·학년·출판사)를 알려주시면, 입고 예상 일정 확인 후 도착 즉시 안내해 드립니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-4" id="faq-q-4">
+              <span class="faq-q-badge" aria-hidden="true">Q</span>
+              <span class="faq-q-text">어린이 도서 '내 맘대로 골라담기(3개 1만 원)'는 어떻게 이용하나요?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="faq-answer" id="faq-ans-4" role="region" aria-labelledby="faq-q-4">
+              <div class="faq-answer-inner">
+                <span class="faq-a-badge" aria-hidden="true">A</span>
+                <p>매장 내 어린이 도서 행사 코너에서 아이 취향에 맞는 책이나 활동북 3권을 자유롭게 고르시면 총 1만 원에 구매하실 수 있습니다. 아이들이 직접 책을 고르는 재미를 느낄 수 있어 학부모님들께 꾸준히 사랑받는 상시 혜택입니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-5" id="faq-q-5">
+              <span class="faq-q-badge" aria-hidden="true">Q</span>
+              <span class="faq-q-text">동네북 위치와 영업시간은 어떻게 되나요?</span>
+              <span class="faq-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="faq-answer" id="faq-ans-5" role="region" aria-labelledby="faq-q-5">
+              <div class="faq-answer-inner">
+                <span class="faq-a-badge" aria-hidden="true">A</span>
+                <p>대전광역시 서구 관저로 3-4 다온빌딩 105호에 위치해 있으며, 오전 7시부터 밤 11시까지 연중무휴로 문을 엽니다. 등굣길 참고서 준비부터 퇴근길 단행본 구경까지 언제든 편하게 들러주시기 바랍니다.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 오시는 길 -->
+    <section id="location" class="section section-tinted section-location">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">VISIT US</span>
+          <h2>오시는 길</h2>
+          <p class="section-desc">관저동 아파트 단지·학원가 골목 안쪽에 따뜻하게 자리하고 있습니다.</p>
+        </div>
+
+        <div class="location-info-card">
+          <div class="location-details">
+            <dl class="store-dl">
+              <div>
+                <dt>상호명</dt>
+                <dd><strong>동네북 (동네북서점)</strong></dd>
+              </div>
+              <div>
+                <dt>주소</dt>
+                <dd>대전광역시 서구 관저로 3-4 다온빌딩 105호 (관저2동)</dd>
+              </div>
+              <div>
+                <dt>대표 연락처</dt>
+                <dd><a href="tel:042-545-3100" class="tel-highlight">042-545-3100</a> <span class="tel-sub">(클릭 시 바로 전화 연결)</span></dd>
+              </div>
+              <div>
+                <dt>영업시간</dt>
+                <dd><strong>07:00 ~ 23:00 (연중무휴)</strong></dd>
+              </div>
+            </dl>
+
+            <div class="wayfinding-tip">
+              <strong>초행길 방문 안내</strong>
+              <p>
+                관저동 아파트 단지와 학원가 골목 안쪽 <strong>다온빌딩 1층 105호</strong>에 위치해 있습니다.
+                큰길 코너에서 안쪽으로 들어오시면 환한 <strong>노란색 ‘동네북’ 간판</strong>이 바로 보입니다.
+                아래 사진 두 장을 참고하시거나 네이버 지도 길찾기를 이용해 주세요.
+              </p>
+            </div>
+
+            <div class="location-actions">
+              <a
+                href="https://map.naver.com/p/search/%EB%8C%80%EC%A0%84%20%EC%84%9C%EA%B5%AC%20%EA%B4%80%EC%A0%80%EB%A1%9C%203-4%20%EB%8F%99%EB%84%A4%EB%B6%81"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-naver"
+              >
+                <span class="naver-n" aria-hidden="true">N</span>
+                네이버 지도에서 길찾기
+              </a>
+              <a href="tel:042-545-3100" class="btn btn-secondary">전화 문의 042-545-3100</a>
+            </div>
+          </div>
+
+          <!-- 외관·코너 사진 2장 나란히 배치 -->
+          <div class="location-photos">
+            <figure class="location-photo-card">
+              <div class="photo-ratio">
+                <img
+                  src="images/store-exterior.jpg"
+                  alt="동네북서점 정면 노란 간판 및 T.545-3100 외관"
+                  loading="lazy"
+                  class="img-exterior-top"
+                  data-site-image="locationMain"
+                  data-fallback-label="서점 정면 외관 (images/store-exterior.jpg)"
+                />
+                <span class="photo-credit" data-photo-credit>사진 제공: 뉴스앤북</span>
+              </div>
+              <figcaption><strong>대표 사진</strong> · 서점 정면 노란 간판 및 도로명 표지판</figcaption>
+            </figure>
+
+            <figure class="location-photo-card">
+              <div class="photo-ratio">
+                <img
+                  src="images/2_건물 코너 전경.jpg"
+                  alt="큰길 코너에서 바라본 다온빌딩 동네북서점 건물 위치"
+                  loading="lazy"
+                  data-site-image="locationCorner"
+                  data-fallback-label="큰길 코너 건물 위치 (images/2_건물 코너 전경.jpg)"
+                />
+              </div>
+              <figcaption><strong>길찾기 참고</strong> · 큰길 코너에서 본 다온빌딩 위치</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="site-footer no-print">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo">동네북 <span>(동네북서점)</span></div>
+        <p class="footer-slogan">AI 테마 큐레이션과 함께 자라는 청소년·학부모 문화 사랑방</p>
+        <address class="footer-address">
+          <span>대전광역시 서구 관저로 3-4 다온빌딩 105호 (관저2동)</span>
+          <span>대표전화: <a href="tel:042-545-3100">042-545-3100</a></span>
+          <span>영업시간: 07:00 ~ 23:00 (연중무휴)</span>
+        </address>
+      </div>
+
+      <div class="footer-channels">
+        <h4>동네북 공식 채널</h4>
+        <div class="channel-links" id="channelLinks">
+          <a href="#" class="channel-pill" data-channel="instagram">
+            <span class="ch-dot">IG</span>
+            <span>인스타그램</span>
+            <small class="ch-status">준비 중</small>
+          </a>
+          <a href="#" class="channel-pill" data-channel="blog">
+            <span class="ch-dot">B</span>
+            <span>네이버 블로그</span>
+            <small class="ch-status">준비 중</small>
+          </a>
+          <a
+            href="https://map.naver.com/p/search/%EB%8C%80%EC%A0%84%20%EC%84%9C%EA%B5%AC%20%EA%B4%80%EC%A0%80%EB%A1%9C%203-4%20%EB%8F%99%EB%84%A4%EB%B6%81"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="channel-pill active-channel"
+            data-channel="naverPlace"
+          >
+            <span class="ch-dot">N</span>
+            <span>네이버 플레이스</span>
+            <small class="ch-status">바로가기</small>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>© <span id="footerYear">2026</span> 동네북 (동네북서점). All rights reserved.</p>
+      <div class="footer-bottom-actions">
+        <a href="signage.html" target="_blank" rel="noopener noreferrer" class="btn-footer-admin">매장 모니터 모드</a>
+        <a href="admin.html" class="btn-footer-admin">관리자 모드</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= 모달 영역 ================= -->
+
+  <!-- 1. 초간단 관리자 비밀번호 입력 모달 -->
+  <div id="adminLoginModal" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="adminLoginTitle">관리자 모드</h3>
+        <button type="button" class="modal-close" data-close-modal="adminLoginModal" aria-label="닫기">×</button>
+      </div>
+      <form id="adminLoginForm" class="modal-body">
+        <p class="modal-hint">관리자 비밀번호를 입력하면 도서 편집, 43인치 매장 디스플레이, A7 POP 인쇄 기능을 사용할 수 있습니다.</p>
+        <label class="form-field">
+          <span>비밀번호</span>
+          <input type="password" id="adminPasswordInput" placeholder="비밀번호 입력" autocomplete="off" required />
+        </label>
+        <p id="adminLoginError" class="form-error hidden">비밀번호가 일치하지 않습니다.</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="adminLoginModal">취소</button>
+          <button type="submit" class="btn btn-primary">확인</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 도서 추가/수정 모달 -->
+  <div id="bookFormModal" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="bookFormTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="bookFormTitle">추천 도서 추가</h3>
+        <button type="button" class="modal-close" data-close-modal="bookFormModal" aria-label="닫기">×</button>
+      </div>
+      <form id="bookForm" class="modal-body">
+        <input type="hidden" id="bookIdInput" />
+
+        <div class="form-row-2">
+          <label class="form-field">
+            <span>노출 위치</span>
+            <select id="bookSectionInput">
+              <option value="pick">동네북 책방지기 PICK (상단 스포트라이트)</option>
+              <option value="kyobo">교보문고 신간·베스트 (하단 탭)</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>분야 탭</span>
+            <select id="bookCategoryInput">
+              <option value="소설·인문·에세이">소설·인문·에세이</option>
+              <option value="청소년·학습·참고서">청소년·학습·참고서</option>
+              <option value="어린이·그림책">어린이·그림책</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>도서명 *</span>
+          <input type="text" id="bookTitleInput" placeholder="예: 소년이 온다" required />
+        </label>
+
+        <div class="form-row-2">
+          <label class="form-field">
+            <span>저자</span>
+            <input type="text" id="bookAuthorInput" placeholder="예: 한강" />
+          </label>
+          <label class="form-field">
+            <span>출판사</span>
+            <input type="text" id="bookPublisherInput" placeholder="예: 창비" />
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label class="form-field">
+            <span>세부 라벨 (선택)</span>
+            <input type="text" id="bookCategoryLabelInput" placeholder="예: 소설·인문, 골라담기 추천" />
+          </label>
+          <label class="form-field">
+            <span>배지 문구 (선택)</span>
+            <input type="text" id="bookBadgeInput" placeholder="예: 책방지기 PICK, 교보 신간" />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>표지 이미지 URL (선택 — 비워두면 깔끔한 타이포그래피 북커버 자동 생성)</span>
+          <input type="url" id="bookCoverUrlInput" placeholder="https://... (선택 입력)" />
+        </label>
+
+        <div class="form-field">
+          <span>3줄 북코멘트</span>
+          <input type="text" id="bookComment1" placeholder="첫 번째 줄 추천 문구 *" required />
+          <input type="text" id="bookComment2" placeholder="두 번째 줄 추천 문구 (선택)" />
+          <input type="text" id="bookComment3" placeholder="세 번째 줄 추천 문구 (선택)" />
+        </div>
+
+        <div class="form-row-2">
+          <label class="form-field">
+            <span>큐레이션 월 (YYYY-MM)</span>
+            <input type="month" id="bookMonthInput" />
+          </label>
+          <label class="form-checkbox">
+            <input type="checkbox" id="bookArchivedInput" />
+            <span>지난달 추천 아카이브로 보관</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="bookFormModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. A7 POP 인쇄 미리보기 모달 -->
+  <div id="popPreviewModal" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="popPreviewTitle">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3 id="popPreviewTitle">A7 가로형 POP 인쇄 미리보기</h3>
+          <p class="modal-sub">A7 규격(105×74mm) · A4 용지 1장에 최대 4장(점선 재단선 포함)으로 인쇄됩니다.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="popPreviewModal" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="pop-controls">
+          <label class="pop-url-control">
+            <span>POP QR코드 연결 주소(URL)</span>
+            <input type="url" id="modalPopQrUrl" placeholder="홈페이지 주소 입력 시 QR코드 자동 생성 (비워두면 '동네북 | 042-545-3100' 출력)" />
+          </label>
+          <button type="button" id="btnExecutePrint" class="btn btn-primary">지금 인쇄하기 (A4 가로 권장)</button>
+        </div>
+        <div id="popPreviewContainer" class="pop-preview-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 매장 43인치 디스플레이용 전체화면 슬라이드 모드 -->
+  <div id="displayOverlay" class="display-overlay hidden no-print" role="dialog" aria-modal="true" aria-label="매장 43인치 디스플레이 슬라이드 모드">
+    <div class="display-topbar">
+      <div class="display-brand">
+        <span class="display-mark">冊</span>
+        <div>
+          <strong>동네북서점</strong>
+          <span>대전 관저동 · AI &amp; 책방지기 북큐레이션</span>
+        </div>
+      </div>
+      <div class="display-meta">
+        <span>매일 07:00 ~ 23:00 연중무휴</span>
+        <strong>042-545-3100</strong>
+      </div>
+    </div>
+
+    <div class="display-stage" id="displayStage"></div>
+
+    <div class="display-footer">
+      <div class="display-progress-wrap">
+        <div id="displayProgressBar" class="display-progress-bar"></div>
+      </div>
+      <div class="display-controls">
+        <div class="display-dots" id="displayDots"></div>
+        <div class="display-btns">
+          <button type="button" id="btnSlidePrev" class="disp-btn" aria-label="이전 도서">◀ 이전</button>
+          <button type="button" id="btnSlidePause" class="disp-btn">일시정지</button>
+          <button type="button" id="btnSlideNext" class="disp-btn" aria-label="다음 도서">다음 ▶</button>
+          <select id="slideIntervalSelect" class="disp-select" aria-label="슬라이드 전환 간격">
+            <option value="5">5초</option>
+            <option value="8" selected>8초</option>
+            <option value="12">12초</option>
+            <option value="15">15초</option>
+          </select>
+          <button type="button" id="btnFullscreenToggle" class="disp-btn">전체화면</button>
+          <button type="button" id="btnCloseDisplay" class="disp-btn disp-btn-exit">닫기 (ESC)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 실제 인쇄 전용 A4 -> A7(4분할) 시트 영역 (@media print에서만 노출) -->
+  <div id="printPopArea" class="print-only" aria-hidden="true"></div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
+
+  <script src="js/site-config.js"></script>
+  <script src="js/book-provider.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

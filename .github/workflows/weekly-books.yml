@@ -1,0 +1,37 @@
+name: Weekly Kyobo Books Auto Update
+
+on:
+  schedule:
+    # 매주 월요일 오전 7시 (KST = UTC+9 -> 일요일 22:00 UTC)
+    - cron: '0 22 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-books:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch Kyobo weekly recommended books
+        run: node scripts/fetch-kyobo.mjs
+
+      - name: Commit updated data/books.json if changed
+        run: |
+          git config user.name "dongnebook-bot"
+          git config user.email "bot@dongnebook.local"
+          if git diff --quiet data/books.json; then
+            echo "변경된 도서 데이터가 없습니다."
+          else
+            git add data/books.json
+            git commit -m "chore(books): 매주 월요일 교보문고 추천도서 자동 업데이트"
+            git push
+          fi
